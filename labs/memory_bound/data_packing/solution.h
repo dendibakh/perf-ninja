@@ -6,12 +6,12 @@ constexpr int minRandom = 0;
 constexpr int maxRandom = 100;
 
 // FIXME: this data structure can be reduced in size
-struct S {
+struct S {      
+  float d; // was double
+  int l; // was long long
   int i;
   short s;
   bool b;
-  long long l;
-  double d;
 
   bool operator<(const S &s) const { return this->i < s.i; }
 };
