@@ -32,24 +32,22 @@ static void filterVertically(uint8_t *output, const uint8_t *input,
   }
 
   // Middle part of computations with full kernel
-  std::vector<int> dot((height - radius) * width);
+  std::vector<int> dot(width);
   
   for (int r = radius; r < height - radius; r++) {
     // Initialization
-    for (int c = 0; c < width; c++) {
-      dot[r*width + c] = 0;
-    }
+    std::fill(dot.begin(), dot.end(), 0);
 
     // Accumulation
     for (int i = 0; i < radius + 1 + radius; i++) {
       for (int c = 0; c < width; c++) {
-        dot[r*width + c] += input[(r - radius + i) * width + c] * kernel[i];
+        dot[c] += input[(r - radius + i) * width + c] * kernel[i];
       }
     }
 
     for (int c = 0; c < width; c++) {
       // Fast shift instead of division
-      int value = (dot[r*width + c] + rounding) >> shift;
+      int value = (dot[c] + rounding) >> shift;
       output[r * width + c] = static_cast<uint8_t>(value);
     }
   }
