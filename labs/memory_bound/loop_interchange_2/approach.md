@@ -21,10 +21,12 @@ pixels across a row. An array of accumulators retains a separate sum for each
 column while iterating over kernel elements. The top and bottom edges retain
 their partial-kernel calculations.
 
-The current implementation allocates an accumulator for multiple image rows,
-although it processes one row at a time.
+The accumulator is a `width`-element vector, reused for every row. It is cleared
+before accumulating the kernel contributions for that row, and `dot[c]` holds
+the sum for column `c`. For the 6856-pixel-wide input this uses about 27 KiB,
+instead of about 112 MiB for the earlier multi-row accumulator.
 
-## Results and next experiment
+## Results
 
 The saved baseline and subsequent benchmark reported 273.0 ms and 53.2 ms
 elapsed per iteration respectively, a 5.13× speedup. CPU times were 271.3 ms
@@ -33,7 +35,7 @@ run.
 
 ![VTune memory analysis](vtune-memory-analysis.png)
 
-The next experiment is to reuse a `width`-element accumulator, clearing it for
-each row. Validate and benchmark that change, then compare a new profile under
-similar conditions. This smaller accumulator is a hypothesis, not yet a
-measured improvement.
+Reusing a single row reduced the saved benchmark's elapsed time from 53.18 ms
+to 17.94 ms per iteration (2.96× faster). Against the original 273.0 ms
+baseline, that is 15.22× faster. CPU time fell from 53.19 ms to 17.96 ms for
+the single-row change. `validateLab` passed with the current implementation.
