@@ -1,4 +1,3 @@
-
 #include "solution.h"
 #include <memory>
 #include <string_view>
@@ -16,9 +15,8 @@ void zero(Matrix &result) {
 void identity(Matrix &result) {
   for (int i = 0; i < N; i++) {
     for (int j = 0; j < N; j++) {
-      result[i][j] = 0;
+      result[i][j] = i == j;
     }
-    result[i][i] = 1;
   }
 }
 
@@ -26,9 +24,14 @@ void identity(Matrix &result) {
 void multiply(Matrix &result, const Matrix &a, const Matrix &b) {
   zero(result);
 
+  // for (int i = 0; i < N; i++) {
+  //   for (int j = i + 1; j < N; j++) {
+  //     std::swap(b[i][j], b[j][i]);
+  //   }
+  // }
   for (int i = 0; i < N; i++) {
-    for (int j = 0; j < N; j++) {
-      for (int k = 0; k < N; k++) {
+    for (int k = 0; k < N; k++) {
+      for (int j = 0; j < N; j++) {
         result[i][j] += a[i][k] * b[k][j];
       }
     }
@@ -68,3 +71,10 @@ Matrix power(const Matrix &input, const uint32_t k) {
 
   return std::move(*productCurrent);
 }
+
+/*
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1     1208140980 ns   1199951850 ns            2
+[100%] Built target benchmarkLab
+*/
