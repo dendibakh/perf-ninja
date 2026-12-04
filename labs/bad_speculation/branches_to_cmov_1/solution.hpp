@@ -1,15 +1,6 @@
 #include <vector>
 #include <iostream>
 
-#if defined(__clang__)
-  #if __has_builtin(__builtin_unpredictable)
-    #define UNPREDICTABLE(x) __builtin_unpredictable(x)
-  #endif
-#endif
-#ifndef UNPREDICTABLE
-  #define UNPREDICTABLE(x) __builtin_expect_with_probability(!!(x), 1, 0.5)
-#endif
-
 constexpr int NumberOfGrids = 16;
 constexpr int GridXDimension = 1024;
 constexpr int GridYDimension = 1024;
@@ -53,57 +44,48 @@ public:
         int M = current.size();
         int N = current[0].size();
         
-        // Loop through every cell
-        for(int i = 0; i < M; i++) {
-            for(int j = 0; j < N; j++) {
-                // // finding the number of neighbours that are alive   
-                int aliveNeighbours = 0;               
-                for(int p = -1; p <= 1; p++) {              // row-offet (-1,0,1)
-                    for(int q = -1; q <= 1; q++) {          // col-offset (-1,0,1)
-                        if((i + p < 0) ||                   // if row offset less than UPPER boundary
-                           (i + p > M - 1) ||               // if row offset more than LOWER boundary
-                           (j + q < 0) ||                   // if column offset less than LEFT boundary
-                           (j + q > N - 1))                 // if column offset more than RIGHT boundary
-                            continue;
-                        aliveNeighbours += current[i + p][j + q];
-                    }
+        auto countSlow = [&] (int i, int j) {
+            int aliveNeighbours = 0;
+            for(int p = -1; p <= 1; p++) {              // row-offet (-1,0,1)
+                for(int q = -1; q <= 1; q++) {          // col-offset (-1,0,1)
+                    if((i + p < 0) ||                   // if row offset less than UPPER boundary
+                       (i + p > M - 1) ||               // if row offset more than LOWER boundary
+                       (j + q < 0) ||                   // if column offset less than LEFT boundary
+                       (j + q > N - 1))                 // if column offset more than RIGHT boundary
+                        continue;
+                    aliveNeighbours += current[i + p][j + q];
                 }
+            }
+            aliveNeighbours -= current[i][j];
+            // Implementing the Rules of Life:
+            int cell = current[i][j];
+            cell = aliveNeighbours != 2 ? 0 : cell;
+            cell = aliveNeighbours == 3 ? 1 : cell;
+            future[i][j] = cell;
+        };
 
-                // The cell needs to be subtracted from
-                // its neighbours as it was counted before
-                aliveNeighbours -= current[i][j];
+        for (int i = 0; i < M; i++) {
+            countSlow(i, 0);
+            countSlow(i, N - 1);
+        }
+        for (int j = 1; j < N - 1; j++) {
+            countSlow(0, j);
+            countSlow(M - 1, j);
+        }
+        // Loop through every cell
+        for(int i = 1; i < M - 1; i++) {
+            for(int j = 1; j < N - 1; j++) {
+                // // finding the number of neighbours that are alive   
+                int aliveNeighbours = current[i - 1][j - 1] + current[i - 1][j]
+                                    + current[i - 1][j + 1] + current[i][j - 1]
+                                    + current[i][j + 1] + current[i + 1][j - 1]
+                                    + current[i + 1][j] + current[i + 1][j + 1];
 
                 // Implementing the Rules of Life:
-                int val = aliveNeighbours == 2 ? current[i][j] : 0;
-                val = aliveNeighbours == 3 ? 1 : val;
-                future[i][j] = val;
-
-                // if (__builtin_unpredictable(aliveNeighbours == 2)) {
-                //     future[i][j] = current[i][j];
-                // } else if (__builtin_unpredictable(aliveNeighbours == 3)){
-                //     future[i][j] = 1;
-                // }
-                // int isTwo = aliveNeighbours == 2;
-                // int mask = -isTwo;
-                // future[i][j] = (lookUpTable[aliveNeighbours] & ~mask) | (current[i][j] & mask);
-                // switch(aliveNeighbours) {
-                //     // 1. Cell is lonely and dies
-                //     case 0:
-                //     case 1:
-                //         future[i][j] = 0;
-                //         break;                   
-                //     // 2. Remains the same
-                //     case 2:
-                //         future[i][j] = current[i][j];
-                //         break;
-                //     // 3. A new cell is born
-                //     case 3:
-                //         future[i][j] = 1;
-                //         break;
-                //     // 4. Cell dies due to over population
-                //     default:
-                //         future[i][j] = 0;
-                // }
+                int cell = current[i][j];
+                cell = aliveNeighbours != 2 ? 0 : cell;
+                cell = aliveNeighbours == 3 ? 1 : cell;
+                future[i][j] = cell;
             }
         }
         std::swap(current, future);
@@ -115,3 +97,10 @@ Life::Grid initRandom();
 // Simulates N steps of the game for each starting grid 
 // and return population count
 std::vector<int> solution(const std::vector<Life::Grid>& grids);
+
+/*
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1            226 ms          217 ms           13
+*/
