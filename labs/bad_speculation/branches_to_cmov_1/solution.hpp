@@ -1,10 +1,5 @@
 #include <vector>
 #include <iostream>
-#if defined(__clang__)
-  #define UNPREDICTABLE(x) __builtin_unpredictable(x)
-#else
-  #define UNPREDICTABLE(x) (x)
-#endif
 
 constexpr int NumberOfGrids = 16;
 constexpr int GridXDimension = 1024;
@@ -70,7 +65,7 @@ public:
 
                 // Implementing the Rules of Life:
                 future[i][j] = (lookUpTable[aliveNeighbours]);
-                if (UNPREDICTABLE(aliveNeighbours == 2)) {
+                if (__builtin_unpredictable(aliveNeighbours == 2)) {
                     future[i][j] = current[i][j];
                 }
                 // switch(aliveNeighbours) {
