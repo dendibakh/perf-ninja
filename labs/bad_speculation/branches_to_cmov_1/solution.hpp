@@ -13,7 +13,6 @@ public:
 private:    
     Grid current;
     Grid future;
-    std::vector<int> lookUpTable = {0, 0, 0, 1, 0, 0, 0, 0, 0, 0};
 
 public:
 
@@ -82,10 +81,7 @@ public:
                                     + current[i + 1][j] + current[i + 1][j + 1];
 
                 // Implementing the Rules of Life:
-                int cell = current[i][j];
-                cell = aliveNeighbours != 2 ? 0 : cell;
-                cell = aliveNeighbours == 3 ? 1 : cell;
-                future[i][j] = cell;
+                future[i][j] = (aliveNeighbours | current[i][j]) == 3;
             }
         }
         std::swap(current, future);
