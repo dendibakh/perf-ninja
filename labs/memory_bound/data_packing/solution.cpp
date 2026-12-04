@@ -2,8 +2,10 @@
 #include <algorithm>
 #include <array>
 #include <random>
+#include <iostream>
 
 void solution(std::vector<S> &arr) {
+  // std::cout << "SIZE OF S " << sizeof(S) << '\n';
   // 1. shuffle
   static std::random_device rd;
   static std::mt19937 g(rd());
