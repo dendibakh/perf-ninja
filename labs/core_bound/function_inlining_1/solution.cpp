@@ -22,6 +22,26 @@ static int compare(const void *lhs, const void *rhs) {
   return 0;
 }
 
+// __attribute__((always_inline)) static bool cmp(const S &a, const S &b) {
+//   return a.key1 < b.key1 || (a.key1 == b.key1 && a.key2 < b.key2);
+// }
+
 void solution(std::array<S, N> &arr) {
-  qsort(arr.data(), arr.size(), sizeof(S), compare);
+  std::sort(arr.begin(), arr.end(), [&] (auto a, auto b) __attribute__((always_inline)) {
+    return (a.key1 < b.key1 || (a.key1 == b.key1 && a.key2 < b.key2));
+  });
+  // std::sort(arr.begin(), arr.end(), cmp);
+  // qsort(arr.data(), arr.size(), sizeof(S), compare);
 }
+
+/*
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1            660 us          658 us         4239
+
+
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1            331 us          359 us         7869
+*/
