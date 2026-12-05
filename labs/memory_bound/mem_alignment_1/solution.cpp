@@ -9,7 +9,7 @@
 // In other words, it defines how many elements are in each row.
 // hint: you need to allocate dummy columns to achieve proper data alignment.
 int n_columns(int N) {
-  return N;
+  if (N <= 64) return 64;
   if (N <= 65) return 80;
   if (N <= 129) return 144;
   if (N <= 513) return 528;
