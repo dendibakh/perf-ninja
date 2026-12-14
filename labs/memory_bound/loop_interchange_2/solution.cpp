@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <fstream>
 #include <ios>
+#include <vector>
+#include <iostream>
+#include <array>
 
 // Applies Gaussian blur in independent vertical lines
 static void filterVertically(uint8_t *output, const uint8_t *input,
@@ -10,37 +13,73 @@ static void filterVertically(uint8_t *output, const uint8_t *input,
                              const int *kernel, const int radius,
                              const int shift) {
   const int rounding = 1 << (shift - 1);
-
+  
+  // // std::cout << radius << ' ' << shift << ' ' << height << ' ' << width << '\n';
+  for (int r = 0; r < std::min(radius, height); r++) {
+    int sum = 0;
+    std::vector<int> dot(width, 0);
+    for (int y = 0; y <= std::min(r + radius, height - 1); y++) {
+      sum += kernel[radius - r + y];
+    }
+    // auto p = &kernel[radius - r];
+    for (int c = 0; c < width; c++) {
+      for (int y = 0; y <= std::min(r + radius, height - 1); y++) {
+        dot[c] += input[y * width + c] * kernel[radius - r + y];
+      }
+    }
+    for (int c = 0; c < width; c++) {
+      int value = static_cast<int>(dot[c] / static_cast<float>(sum) + 0.5f);
+      output[r * width + c] = static_cast<uint8_t>(value);
+    }
+  }
+  
+  int sum = 0;
+  std::vector<int> dot(height * width);
+  for (int y = 0; y < 2 * radius + 1; y++) {
+    int weight = kernel[y];
+    sum += weight;
+    for (int r = radius; r < height - radius; r++) {
+      for (int c = 0; c < width; c++) {
+        dot[r * width + c] += input[(r - radius + y) * width + c] * weight; 
+      }
+    }
+  }
+  for (int r = radius; r < height - radius; r++) {
+    for (int c = 0; c < width; c++) {
+      int value = (dot[r * width + c] + rounding) >> shift;
+      output[r * width + c] = static_cast<uint8_t>(value);
+    }
+  }
   for (int c = 0; c < width; c++) {
     // Top part of line, partial kernel
-    for (int r = 0; r < std::min(radius, height); r++) {
-      // Accumulation
-      int dot = 0;
-      int sum = 0;
-      auto p = &kernel[radius - r];
-      for (int y = 0; y <= std::min(r + radius, height - 1); y++) {
-        int weight = *p++;
-        dot += input[y * width + c] * weight;
-        sum += weight;
-      }
+    // for (int r = 0; r < std::min(radius, height); r++) {
+    //   // Accumulation
+    //   int dot = 0;
+    //   int sum = 0;
+    //   auto p = &kernel[radius - r];
+    //   for (int y = 0; y <= std::min(r + radius, height - 1); y++) {
+    //     int weight = *p++;
+    //     dot += input[y * width + c] * weight;
+    //     sum += weight;
+    //   }
 
-      // Normalization
-      int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
-      output[r * width + c] = static_cast<uint8_t>(value);
-    }
+    //   // Normalization
+    //   int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
+    //   output[r * width + c] = static_cast<uint8_t>(value);
+    // }
 
-    // Middle part of computations with full kernel
-    for (int r = radius; r < height - radius; r++) {
-      // Accumulation
-      int dot = 0;
-      for (int i = 0; i < radius + 1 + radius; i++) {
-        dot += input[(r - radius + i) * width + c] * kernel[i];
-      }
+    // // Middle part of computations with full kernel
+    // for (int r = radius; r < height - radius; r++) {
+    //   // Accumulation
+    //   int dot = 0;
+    //   for (int i = 0; i < radius + 1 + radius; i++) {
+    //     dot += input[(r - radius + i) * width + c] * kernel[i];
+    //   }
 
-      // Fast shift instead of division
-      int value = (dot + rounding) >> shift;
-      output[r * width + c] = static_cast<uint8_t>(value);
-    }
+    //   // Fast shift instead of division
+    //   int value = (dot + rounding) >> shift;
+    //   output[r * width + c] = static_cast<uint8_t>(value);
+    // }
 
     // Bottom part of line, partial kernel
     for (int r = std::max(radius, height - radius); r < height; r++) {
@@ -187,3 +226,10 @@ void Grayscale::save(const std::string &filename) {
     output.close();
   }
 }
+
+/*
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1       57126181 ns     56777798 ns           49
+*/
