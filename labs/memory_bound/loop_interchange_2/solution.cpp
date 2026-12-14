@@ -67,12 +67,31 @@ static void filterHorizontally(uint8_t *output, const uint8_t *input,
 
 // Applies Gaussian blur to a grayscale image
 // Applies Gaussian blur in independent vertical lines
-static void filterVertically(uint8_t *output, const uint8_t *input,
-                             const int width, const int height,
-                             const int *kernel, const int radius,
-                             const int shift) {
+// static void filterVertically(uint8_t *output, const uint8_t *input,
+//                              const int width, const int height,
+//                              const int *kernel, const int radius,
+//                              const int shift) {
                               
   
+  
+//   auto transposeInput = new uint8_t[height * width];
+//   transpose(transposeInput, input, height, width);
+//   auto transposeOutput = new uint8_t[height * width];
+//   filterHorizontally(transposeOutput, transposeInput, height, width, kernel, radius, shift);
+//   transpose(output, transposeOutput, width, height);
+//   delete[] transposeInput;
+//   delete[] transposeOutput;
+// }
+
+void blur(uint8_t *output, const uint8_t *input, const int width,
+  const int height, uint8_t *temp) {
+    // Integer Gaussian blur with kernel size 5
+    // https://en.wikipedia.org/wiki/Kernel_(image_processing)
+    constexpr int radius = 2;
+  constexpr int kernel[radius + 1 + radius] = {1, 4, 6, 4, 1};
+  // An alternative to division by power of two = sum(kernel)
+  constexpr int shift = 4;
+
   auto transpose = [] (uint8_t *transposed, uint8_t const *original, 
                         int originalHeight, int originalWidth) -> void {
     constexpr int BLOCKSIZE = 32;
@@ -88,26 +107,11 @@ static void filterVertically(uint8_t *output, const uint8_t *input,
       }
     }
   };
-  auto transposeInput = new uint8_t[height * width];
-  transpose(transposeInput, input, height, width);
-  auto transposeOutput = new uint8_t[height * width];
-  filterHorizontally(transposeOutput, transposeInput, height, width, kernel, radius, shift);
-  transpose(output, transposeOutput, width, height);
-  delete[] transposeInput;
-  delete[] transposeOutput;
-}
-
-void blur(uint8_t *output, const uint8_t *input, const int width,
-  const int height, uint8_t *temp) {
-    // Integer Gaussian blur with kernel size 5
-    // https://en.wikipedia.org/wiki/Kernel_(image_processing)
-    constexpr int radius = 2;
-  constexpr int kernel[radius + 1 + radius] = {1, 4, 6, 4, 1};
-  // An alternative to division by power of two = sum(kernel)
-  constexpr int shift = 4;
-
+  transpose(temp, input, height, width); 
+  filterHorizontally(output, temp, height, width, kernel, radius, shift);
+  transpose(temp, output, width, height);
   // A pair of 1-dimensional passes to achieve 2-dimensional transform
-  filterVertically(temp, input, width, height, kernel, radius, shift);
+  // filterVertically(temp, input, width, height, kernel, radius, shift);
   filterHorizontally(output, temp, width, height, kernel, radius, shift);
 }
 
