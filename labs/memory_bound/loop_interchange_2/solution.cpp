@@ -7,45 +7,120 @@
 #include <iostream>
 #include <array>
 
+// Applies Gaussian blur in independent vertical lines
+static void filterVertically(uint8_t *output, const uint8_t *input,
+                             const int width, const int height,
+                             const int *kernel, const int radius,
+                             const int shift) {
+  const int rounding = 1 << (shift - 1);
+  
+  
+    int sum = 0;
+    std::vector<uint16_t> dot(width);
+    for (int y = 0; y < 2 * radius + 1; y++) {
+        sum += kernel[y];
+    }
+    for (int r = radius; r < height - radius; r++) {
+        std::fill(dot.begin(), dot.end(), 0);  
+        for (int y = 0; y < 2 * radius + 1; y++) {
+          uint16_t weight = kernel[y];
+            for (int c = 0; c < width; c++) {
+                dot[c] += input[(r - radius + y) * width + c] * weight; 
+            }
+        }
+        for (int c = 0; c < width; c++) {
+            uint16_t value = (dot[c] + rounding) >> shift;
+            output[r * width + c] = static_cast<uint8_t>(value);
+        }
+    }
+  for (int c = 0; c < width; c++) {
+    // Top part of line, partial kernel
+    for (int r = 0; r < std::min(radius, height); r++) {
+      // Accumulation
+      uint16_t dot = 0;
+      uint16_t sum = 0;
+      auto p = &kernel[radius - r];
+      for (int y = 0; y <= std::min(r + radius, height - 1); y++) {
+        uint16_t weight = *p++;
+        dot += input[y * width + c] * weight;
+        sum += weight;
+      }
+
+      // Normalization
+      uint16_t value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
+      output[r * width + c] = static_cast<uint8_t>(value);
+    }
+
+    // // Middle part of computations with full kernel
+    // for (int r = radius; r < height - radius; r++) {
+    //   // Accumulation
+    //   int dot = 0;
+    //   for (int i = 0; i < radius + 1 + radius; i++) {
+    //     dot += input[(r - radius + i) * width + c] * kernel[i];
+    //   }
+
+    //   // Fast shift instead of division
+    //   int value = (dot + rounding) >> shift;
+    //   output[r * width + c] = static_cast<uint8_t>(value);
+    // }
+
+    // Bottom part of line, partial kernel
+    for (int r = std::max(radius, height - radius); r < height; r++) {
+      // Accumulation
+      int dot = 0;
+      int sum = 0;
+      auto p = kernel;
+      for (int y = r - radius; y < height; y++) {
+        int weight = *p++;
+        dot += input[y * width + c] * weight;
+        sum += weight;
+      }
+
+      // Normalization
+      int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
+      output[r * width + c] = static_cast<uint8_t>(value);
+    }
+  }
+}
 
 // Applies Gaussian blur in independent horizontal lines
 static void filterHorizontally(uint8_t *output, const uint8_t *input,
                                const int width, const int height,
                                const int *kernel, const int radius,
                                const int shift) {
-    const int rounding = 1 << (shift - 1);
-    
-    for (int r = 0; r < height; r++) {
-      // Left part of line, partial kernel
-      for (int c = 0; c < std::min(radius, width); c++) {
-        // Accumulation
-        int dot = 0;
-        int sum = 0;
-        auto p = &kernel[radius - c];
-        for (int x = 0; x <= std::min(c + radius, width - 1); x++) {
-          int weight = *p++;
-          dot += input[r * width + x] * weight;
-          sum += weight;
-        }
-        
-        // Normalization
-        int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
-        output[r * width + c] = static_cast<uint8_t>(value);
+  const int rounding = 1 << (shift - 1);
+
+  for (int r = 0; r < height; r++) {
+    // Left part of line, partial kernel
+    for (int c = 0; c < std::min(radius, width); c++) {
+      // Accumulation
+      int dot = 0;
+      int sum = 0;
+      auto p = &kernel[radius - c];
+      for (int x = 0; x <= std::min(c + radius, width - 1); x++) {
+        int weight = *p++;
+        dot += input[r * width + x] * weight;
+        sum += weight;
       }
-      
-      // Middle part of computations with full kernel
+
+      // Normalization
+      int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
+      output[r * width + c] = static_cast<uint8_t>(value);
+    }
+
+    // Middle part of computations with full kernel
     for (int c = radius; c < width - radius; c++) {
       // Accumulation
       int dot = 0;
       for (int i = 0; i < radius + 1 + radius; i++) {
         dot += input[r * width + c - radius + i] * kernel[i];
       }
-      
+
       // Fast shift instead of division
       int value = (dot + rounding) >> shift;
       output[r * width + c] = static_cast<uint8_t>(value);
     }
-    
+
     // Right part of line, partial kernel
     for (int c = std::max(radius, width - radius); c < width; c++) {
       // Accumulation
@@ -57,7 +132,7 @@ static void filterHorizontally(uint8_t *output, const uint8_t *input,
         dot += input[r * width + x] * weight;
         sum += weight;
       }
-      
+
       // Normalization
       int value = static_cast<int>(dot / static_cast<float>(sum) + 0.5f);
       output[r * width + c] = static_cast<uint8_t>(value);
@@ -66,52 +141,17 @@ static void filterHorizontally(uint8_t *output, const uint8_t *input,
 }
 
 // Applies Gaussian blur to a grayscale image
-// Applies Gaussian blur in independent vertical lines
-// static void filterVertically(uint8_t *output, const uint8_t *input,
-//                              const int width, const int height,
-//                              const int *kernel, const int radius,
-//                              const int shift) {
-                              
-  
-  
-//   auto transposeInput = new uint8_t[height * width];
-//   transpose(transposeInput, input, height, width);
-//   auto transposeOutput = new uint8_t[height * width];
-//   filterHorizontally(transposeOutput, transposeInput, height, width, kernel, radius, shift);
-//   transpose(output, transposeOutput, width, height);
-//   delete[] transposeInput;
-//   delete[] transposeOutput;
-// }
-
 void blur(uint8_t *output, const uint8_t *input, const int width,
-  const int height, uint8_t *temp) {
-    // Integer Gaussian blur with kernel size 5
-    // https://en.wikipedia.org/wiki/Kernel_(image_processing)
-    constexpr int radius = 2;
+          const int height, uint8_t *temp) {
+  // Integer Gaussian blur with kernel size 5
+  // https://en.wikipedia.org/wiki/Kernel_(image_processing)
+  constexpr int radius = 2;
   constexpr int kernel[radius + 1 + radius] = {1, 4, 6, 4, 1};
   // An alternative to division by power of two = sum(kernel)
   constexpr int shift = 4;
 
-  auto transpose = [] (uint8_t *transposed, uint8_t const *original, 
-                        int originalHeight, int originalWidth) -> void {
-    constexpr int BLOCKSIZE = 32;
-    for (int r0 = 0; r0 < originalHeight; r0 += BLOCKSIZE) {
-      for (int c0 = 0; c0 < originalWidth; c0 += BLOCKSIZE) {
-        const int rEnd = std::min(r0 + BLOCKSIZE, originalHeight);
-        const int cEnd = std::min(c0 + BLOCKSIZE, originalWidth);
-        for (int r = r0; r < rEnd; r++) {
-          for (int c = c0; c < cEnd; c++) {
-            transposed[c * originalHeight + r] = original[r * originalWidth + c];
-          }
-        }
-      }
-    }
-  };
-  transpose(temp, input, height, width); 
-  filterHorizontally(output, temp, height, width, kernel, radius, shift);
-  transpose(temp, output, width, height);
   // A pair of 1-dimensional passes to achieve 2-dimensional transform
-  // filterVertically(temp, input, width, height, kernel, radius, shift);
+  filterVertically(temp, input, width, height, kernel, radius, shift);
   filterHorizontally(output, temp, width, height, kernel, radius, shift);
 }
 
@@ -180,14 +220,4 @@ bench1       57126181 ns     56777798 ns           49
 Benchmark           Time             CPU   Iterations
 -----------------------------------------------------
 bench1       26249320 ns     26038848 ns          101
-
------------------------------------------------------
-Benchmark           Time             CPU   Iterations
------------------------------------------------------
-bench1       24800020 ns     25076466 ns          110 (standard transpose)
-
------------------------------------------------------
-Benchmark           Time             CPU   Iterations
------------------------------------------------------
-bench1       11970173 ns     11998439 ns          233 (blocksize)
 */
