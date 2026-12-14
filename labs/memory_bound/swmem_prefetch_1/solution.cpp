@@ -11,7 +11,7 @@ static int getSumOfDigits(int n) {
 
 int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
   int result = 0;
-  const int window = 20;
+  const int window = 35;
   const int size = lookups.size();
   const int bucket = hash_map->N_Buckets;
   for (int i = 0; i < size - window; i++) {
