@@ -8,7 +8,7 @@ std::size_t solution(const std::vector<uint32_t> &data, int thread_count) {
   // Using std::atomic counters to disallow compiler to promote `target`
   // memory location into a register. This way we ensure that the store
   // to `target` stays inside the loop.
-  struct Accumulator {
+  struct alignas(64) Accumulator {
     std::atomic<uint32_t> value = 0;
   };
   std::vector<Accumulator> accumulators(thread_count);
@@ -38,3 +38,15 @@ std::size_t solution(const std::vector<uint32_t> &data, int thread_count) {
   }
   return result;
 }
+
+/*
+-----------------------------------------------------------
+Benchmark                 Time             CPU   Iterations
+-----------------------------------------------------------
+bench1/real_time        254 ms          213 ms           11
+
+-----------------------------------------------------------
+Benchmark                 Time             CPU   Iterations
+-----------------------------------------------------------
+bench1/real_time       32.7 ms         31.1 ms           81
+*/
