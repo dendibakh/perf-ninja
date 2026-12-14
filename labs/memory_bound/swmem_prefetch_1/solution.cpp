@@ -11,21 +11,23 @@ static int getSumOfDigits(int n) {
 
 int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
   int result = 0;
-  const int window = 35;
+  const int window = 50;
   const int size = lookups.size();
   const int bucket = hash_map->N_Buckets;
+  std::vector<int> vector_index(lookups.size());
+  for (int i = 0; i < size; i++) {
+    vector_index[i] = lookups[i] % bucket;
+  }
   for (int i = 0; i < size - window; i++) {
-    const int &val = lookups[i];
-    const int &nextVal = lookups[i + window];
-    __builtin_prefetch(&hash_map->m_vector[nextVal % bucket]);
-    if (hash_map->find(val)) {
-      result += getSumOfDigits(val);
+    __builtin_prefetch(&hash_map->m_vector[vector_index[i + window]]);
+    if (hash_map->m_vector[vector_index[i]] != hash_map->UNUSED) {
+      result += getSumOfDigits(lookups[i]);
     }
   }
   for (int i = std::max(0, size - window); i < size; i++) {
-    const int &val = lookups[i];
-    if (hash_map->find(val))
-      result += getSumOfDigits(val);
+    if (hash_map->m_vector[vector_index[i]] != hash_map->UNUSED) {
+      result += getSumOfDigits(lookups[i]);
+    }
   }
 
   return result;
