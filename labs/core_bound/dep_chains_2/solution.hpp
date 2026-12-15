@@ -57,30 +57,30 @@ constexpr float DEGREE_TO_RADIAN = (2 * PI_D) / UINT32_MAX;
 // in the corresponding direction.
 template <class RNG>
 void randomParticleMotion(std::vector<Particle> &particles, uint32_t seed) {
-  RNG r0(seed), r1(seed ^ 0x9E3779B9u), r2(seed ^ 0x85EBCA6Bu), r3(seed ^ 0xC2B2AE35u);
+  RNG r0(seed), r1(seed ^ 0x9E3779B9u); // r2(seed ^ 0x85EBCA6Bu), r3(seed ^ 0xC2B2AE35u);
   for (int i = 0; i < STEPS; i++) {
     int particle_count = particles.size(), j = 0;
     int mod_size = particle_count;
-    while (mod_size % 4) {
+    while (mod_size % 2) {
       mod_size--;
     }
-    for (j = 0; j < mod_size; j += 4) {
+    for (j = 0; j < mod_size; j += 2) {
       uint32_t angle0 = r0.gen();
       uint32_t angle1 = r1.gen();
-      uint32_t angle2 = r2.gen();
-      uint32_t angle3 = r3.gen();
+      // uint32_t angle2 = r2.gen();
+      // uint32_t angle3 = r3.gen();
       float angle_rad0 = angle0 * DEGREE_TO_RADIAN;
       float angle_rad1 = angle1 * DEGREE_TO_RADIAN;
-      float angle_rad2 = angle2 * DEGREE_TO_RADIAN;
-      float angle_rad3 = angle3 * DEGREE_TO_RADIAN;
+      // float angle_rad2 = angle2 * DEGREE_TO_RADIAN;
+      // float angle_rad3 = angle3 * DEGREE_TO_RADIAN;
       particles[j].x += cosine(angle_rad0) * particles[j].velocity;
       particles[j].y += sine(angle_rad0) * particles[j].velocity;
       particles[j + 1].x += cosine(angle_rad1) * particles[j + 1].velocity;
       particles[j + 1].y += sine(angle_rad1) * particles[j + 1].velocity;
-      particles[j + 2].x += cosine(angle_rad2) * particles[j + 2].velocity;
-      particles[j + 2].y += sine(angle_rad2) * particles[j + 2].velocity;
-      particles[j + 3].x += cosine(angle_rad3) * particles[j + 3].velocity;
-      particles[j + 3].y += sine(angle_rad3) * particles[j + 3].velocity;
+      // particles[j + 2].x += cosine(angle_rad2) * particles[j + 2].velocity;
+      // particles[j + 2].y += sine(angle_rad2) * particles[j + 2].velocity;
+      // particles[j + 3].x += cosine(angle_rad3) * particles[j + 3].velocity;
+      // particles[j + 3].y += sine(angle_rad3) * particles[j + 3].velocity;
     }
     while (j < particle_count) {
       uint32_t angle0 = r0.gen();
