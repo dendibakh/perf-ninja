@@ -49,12 +49,23 @@ std::array<std::size_t, NUM_BUCKETS> histogram(const std::vector<int> &values)
     }
     lookUpTable[100] = DEFAULT_BUCKET;
   }
-  std::array<std::size_t, NUM_BUCKETS> retBuckets{0};
-  for (auto v : values)
-  {
-    retBuckets[mapToBucket(v)]++;
+  std::array<std::size_t, NUM_BUCKETS> retBuckets1{0};
+  std::array<std::size_t, NUM_BUCKETS> retBuckets2{0};
+  std::array<std::size_t, NUM_BUCKETS> retBuckets3{0};
+  int pos = 0;
+  for (; pos + 3 <= values.size(); pos += 3) {
+    retBuckets1[mapToBucket(values[pos])]++;
+    retBuckets2[mapToBucket(values[pos + 1])]++;
+    retBuckets3[mapToBucket(values[pos + 2])]++;
   }
-  return retBuckets;
+  for (; pos < values.size(); pos++) {
+    retBuckets1[mapToBucket(values[pos])]++;
+  }
+  
+  for (int i = 0; i < NUM_BUCKETS; i++) {
+    retBuckets1[i] += retBuckets2[i] + retBuckets3[i];
+  }
+  return retBuckets1;
 }
 
 /*
