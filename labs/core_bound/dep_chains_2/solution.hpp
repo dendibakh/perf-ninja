@@ -57,7 +57,7 @@ constexpr float DEGREE_TO_RADIAN = (2 * PI_D) / UINT32_MAX;
 // in the corresponding direction.
 template <class RNG>
 void randomParticleMotion(std::vector<Particle> &particles, uint32_t seed) {
-  const int THEARDCOUNTS = 7;
+  const int THEARDCOUNTS = 4;
   std::vector<RNG> generator;
   // RNG rng1(seed), rng2(seed ^ 0x9E3779B9u);
   std::mt19937 seed_generator(12345678);
