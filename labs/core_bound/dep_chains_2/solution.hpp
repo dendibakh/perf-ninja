@@ -41,7 +41,7 @@ constexpr float PI_F = 3.14159265358979f;
 static float sine(float x) {
     const float B = 4 / PI_F;
     const float C = -4/( PI_F * PI_F);
-    return B * x + C * x * std::abs(x);
+    return B * x + C * x * x;
 }
 static float cosine(float x) {
     return sine(x + (PI_F / 2));
