@@ -1,11 +1,13 @@
 #include "solution.hpp"
+#include <algorithm>
 
 bool fill = false;
-std::vector<int> lookUpTable(151, DEFAULT_BUCKET);
+std::vector<int> lookUpTable(101, 0);
 
-static std::size_t mapToBucket(std::size_t v) {
-                              //   size of a bucket
-  return lookUpTable[v];
+static std::size_t mapToBucket(std::size_t v)
+{
+  //   size of a bucket
+  return lookUpTable[std::min(v, static_cast<size_t> (100))];
   // if      (v < 13)  return 0; //   13
   // else if (v < 29)  return 1; //   16
   // else if (v < 41)  return 2; //   12
@@ -16,33 +18,40 @@ static std::size_t mapToBucket(std::size_t v) {
   // return DEFAULT_BUCKET;
 }
 
-std::array<std::size_t, NUM_BUCKETS> histogram(const std::vector<int> &values) {
-  if (!fill) {
+std::array<std::size_t, NUM_BUCKETS> histogram(const std::vector<int> &values)
+{
+  if (!fill)
+  {
     fill = true;
-    for (int i = 0; i < 13; i++) {
-    lookUpTable[i] = 0;
-  }  
-  for (int i = 13; i < 29; i++) {
-    lookUpTable[i] = 1;
-  }
-  for (int i = 29; i < 41; i++) {
-    lookUpTable[i] = 2;
-  }
-  for (int i = 41; i < 53; i++) {
-    lookUpTable[i] = 3;
-  }
-  for (int i = 53; i < 71; i++) {
-    lookUpTable[i] = 4;
-  }
-  for (int i = 71; i < 83; i++) {
-    lookUpTable[i] = 5;
-  }
-  for (int i = 83; i < 100; i++) {
-    lookUpTable[i] = 6;
-  }
+    for (int i = 13; i < 29; i++)
+    {
+      lookUpTable[i] = 1;
+    }
+    for (int i = 29; i < 41; i++)
+    {
+      lookUpTable[i] = 2;
+    }
+    for (int i = 41; i < 53; i++)
+    {
+      lookUpTable[i] = 3;
+    }
+    for (int i = 53; i < 71; i++)
+    {
+      lookUpTable[i] = 4;
+    }
+    for (int i = 71; i < 83; i++)
+    {
+      lookUpTable[i] = 5;
+    }
+    for (int i = 83; i < 100; i++)
+    {
+      lookUpTable[i] = 6;
+    }
+    lookUpTable[100] = DEFAULT_BUCKET;
   }
   std::array<std::size_t, NUM_BUCKETS> retBuckets{0};
-  for (auto v : values) {
+  for (auto v : values)
+  {
     retBuckets[mapToBucket(v)]++;
   }
   return retBuckets;
