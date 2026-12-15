@@ -19,21 +19,20 @@ unsigned solution(const std::string &inputContents) {
   unsigned inputLength = inputContents.size();
   unsigned pos = 0;
 
-  uint8x8_t endLine = vdup_n_u8(10);
-  for (pos = 0; pos + 8 < inputLength; pos += 8) {
-      uint8x8_t character = vld1_u8(reinterpret_cast<const uint8_t *>(&inputContents[pos]));
-      uint8x8_t isEndLine = vceq_u8(character, endLine);
-      bool isContainEnd = vmaxv_u8(isEndLine) != 0;
+  uint8x16_t endLine = vdupq_n_u8(10);
+  for (pos = 0; pos + 16 < inputLength; pos += 16) {
+      uint8x16_t character = vld1q_u8(reinterpret_cast<const uint8_t *>(&inputContents[pos]));
+      uint8x16_t isEndLine = vceqq_u8(character, endLine);
+      bool isContainEnd = vmaxvq_u8(isEndLine) != 0;
       if (isContainEnd) {
-        for (unsigned i = pos; i < pos + 8; i++) {
+        for (unsigned i = pos; i < pos + 16; i++) {
           curLineLength = (inputContents[i] == '\n') ? 0 : curLineLength + 1;
           longestLine = std::max(curLineLength, longestLine);
         }
       } else {
-        curLineLength += 8;
+        curLineLength += 16;
         longestLine = std::max(longestLine, curLineLength);
       }
-
   }
   for (; pos < inputLength; pos++) {
     char s = inputContents[pos];
