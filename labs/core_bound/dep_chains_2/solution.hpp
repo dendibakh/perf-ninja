@@ -2,6 +2,8 @@
 #include <iostream>
 #include <cstdint>
 #include <array>
+#include <vector>
+#include <random>
 
 // The number of motion simulation steps.
 constexpr uint32_t STEPS = 10000;
@@ -55,12 +57,54 @@ constexpr float DEGREE_TO_RADIAN = (2 * PI_D) / UINT32_MAX;
 // in the corresponding direction.
 template <class RNG>
 void randomParticleMotion(std::vector<Particle> &particles, uint32_t seed) {
-  RNG rng(seed);  
-  for (int i = 0; i < STEPS; i++)
-    for (auto &p : particles) {
-      uint32_t angle = rng.gen();
-      float angle_rad = angle * DEGREE_TO_RADIAN;
-      p.x += cosine(angle_rad) * p.velocity;
-      p.y += sine(angle_rad) * p.velocity;
+  const int THEARDCOUNTS = 7;
+  std::vector<RNG> generator;
+  // RNG rng1(seed), rng2(seed ^ 0x9E3779B9u);
+  std::mt19937 seed_generator(12345678);
+  for (int i = 0; i < THEARDCOUNTS; i++) {
+    generator.push_back(RNG(seed ^ seed_generator()));
+  }
+  for (int i = 0; i < STEPS; i++) {
+    int particle_count = particles.size();
+    for (int j = 0; j < particle_count; j += THEARDCOUNTS) {
+      for (int k = 0; k < THEARDCOUNTS && k + j < particle_count; k++) {
+        int index = j + k;
+        uint32_t angle = generator[k].gen();
+        float angle_rad = angle * DEGREE_TO_RADIAN;
+        particles[index].x += cosine(angle_rad) * particles[index].velocity;
+        particles[index].y += sine(angle_rad) * particles[index].velocity;
+      }
     }
+  }
 }
+
+/*
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1           16.5 ms         18.2 ms          155
+
+count = 3
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1           11.5 ms         12.5 ms          224
+
+count = 5
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1           9.14 ms         9.90 ms          284
+
+count = 10
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1           12.6 ms         13.6 ms          204
+
+count = 7
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bench1           8.92 ms         9.70 ms          288
+*/
