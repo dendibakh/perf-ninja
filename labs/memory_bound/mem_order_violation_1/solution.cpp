@@ -10,11 +10,29 @@
 // ONLY THE FOLLOWING FUNCTION IS BENCHMARKED
 // Compute the histogram of image pixels
 std::array<uint32_t, 256> computeHistogram(const GrayscaleImage& image) {
-  std::array<uint32_t, 256> hist;
-  hist.fill(0);
-  for (int i = 0; i < image.width * image.height; ++i)
-    hist[image.data[i]]++;
-  return hist;
+  const int W = 4;
+  std::array<std::array<uint32_t, 256>, W> hist;
+  std::array<uint32_t, 256> out;
+
+  for (int i = 0; i < W; i++) {
+    hist[i].fill(0);
+  }
+  out.fill(0);
+  int i = 0;
+  for (; i + W <= image.width * image.height; i += W) {
+    hist[0][image.data[i]]++;
+    hist[1][image.data[i + 1]]++;
+    hist[2][image.data[i + 2]]++;
+    hist[3][image.data[i + 3]]++;
+  }
+  while (i < image.width * image.height) {
+    hist[0][image.data[i]]++;
+    i++;
+  }
+  for (int i = 0; i < 256; i++) {
+    out[i] = hist[0][i] + hist[1][i] + hist[2][i] + hist[3][i];
+  }
+  return out;
 }
 // ******************************************
 
@@ -124,3 +142,21 @@ void GrayscaleImage::save(const std::string &filename) {
     output.close();
   }
 }
+
+/*
+--------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bird/0            112 us          108 us        26008
+coins/1          47.1 us         45.6 us        61478
+pepper/2         34.6 us         33.2 us        83951
+pixabay/3        15.0 ms         14.3 ms          201
+
+-----------------------------------------------------
+Benchmark           Time             CPU   Iterations
+-----------------------------------------------------
+bird/0           51.2 us         49.1 us        57439
+coins/1          25.0 us         23.9 us       117583
+pepper/2         18.9 us         18.1 us       152310
+pixabay/3        8.59 ms         8.22 ms          337
+*/
