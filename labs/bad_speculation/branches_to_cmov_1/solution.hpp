@@ -50,13 +50,21 @@ public:
             for(int j = 0; j < N; j++) {
                 int aliveNeighbours = 0;      
                 bool notOnBounds = i > 0 && i < M-1 && j > 0 && j < N-1;
-                // finding the number of neighbours that are alive                  
-                for(int p = -1; p <= 1; p++) {              // row-offet (-1,0,1)
-                    for(int q = -1; q <= 1; q++) {          // col-offset (-1,0,1)
-                        if (notOnBounds || checkBounds(i+p, j+q)) 
-                            aliveNeighbours += current[i + p][j + q];
+                if (notOnBounds) {
+                    aliveNeighbours += current[i-1][j-1] + current[i-1][j] + current[i-1][j+1] + 
+                                        current[i][j-1] + current[i][j] + current[i][j+1] + 
+                                        current[i+1][j-1] + current[i+1][j] + current[i+1][j+1];
+                }
+                else {
+                    // finding the number of neighbours that are alive                  
+                    for(int p = -1; p <= 1; p++) {              // row-offet (-1,0,1)
+                        for(int q = -1; q <= 1; q++) {          // col-offset (-1,0,1)
+                            if (checkBounds(i+p, j+q)) 
+                                aliveNeighbours += current[i + p][j + q];
+                        }
                     }
                 }
+
                 aliveNeighbours -= current[i][j];
                 // The cell needs to be subtracted from
                 // its neighbours as it was counted before
