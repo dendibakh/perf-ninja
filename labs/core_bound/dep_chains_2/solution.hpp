@@ -57,17 +57,8 @@ constexpr float DEGREE_TO_RADIAN = (2 * PI_D) / UINT32_MAX;
 template <class RNG>
 void randomParticleMotion(std::vector<Particle> &particles, uint32_t seed) {
   RNG rng(seed); 
-  seed ^= (seed << 13);
-  seed ^= (seed >> 17);
-  seed ^= (seed << 5); 
   RNG rng2(seed);
-  seed ^= (seed << 13);
-  seed ^= (seed >> 17);
-  seed ^= (seed << 5); 
   RNG rng3(seed);
-  seed ^= (seed << 13);
-  seed ^= (seed >> 17);
-  seed ^= (seed << 5); 
   RNG rng4(seed);
   
   auto sz = particles.size();
