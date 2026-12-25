@@ -7,11 +7,11 @@ constexpr int maxRandom = 100;
 
 // FIXME: this data structure can be reduced in size
 struct S {
-  short i;
-  short l;
+  uint32_t i : 7; 
+  uint32_t s : 7;
+  uint32_t l : 14;
+  uint32_t b : 1;
   float d;
-  short s;
-  bool b;
 
   bool operator<(const S &s) const { return this->i < s.i; }
 };
