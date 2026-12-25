@@ -20,22 +20,37 @@ unsigned getSumOfDigits(unsigned n) {
 // Hint: Traversing a linked list is a long data dependency chain:
 //       to get the node N+1 you need to retrieve the node N first.
 //       Think how you can execute multiple dependency chains in parallel.
+
+static std::vector<unsigned> traverse(List* l2) {
+  std::vector<unsigned> ans{};
+  while (l2) {
+    ans.push_back(l2->value);
+    l2 = l2->next;
+  }
+  return ans;
+}
+
 unsigned solution(List *l1, List *l2) {
   unsigned retVal = 0;
 
-  List *head2 = l2;
+  // List *head2 = l2;
+  std::vector<unsigned> l1Vec = traverse(l1);
+  std::vector<unsigned> l2Vec = traverse(l2);
+
   // O(N^2) algorithm:
-  while (l1) {
-    unsigned v = l1->value;
-    l2 = head2;
-    while (l2) {
-      if (l2->value == v) {
+  int ind = 0;
+  int l1Index = 0;
+  while (l1Index < l1Vec.size()) {
+    unsigned v = l1Vec[l1Index];
+    ind = 0;
+    while (ind < l2Vec.size()) {
+      if (l2Vec[ind] == v) {
         retVal += getSumOfDigits(v);
         break;
       }
-      l2 = l2->next;
+      ind ++;
     }
-    l1 = l1->next;
+    l1Index ++;
   }
 
   return retVal;
