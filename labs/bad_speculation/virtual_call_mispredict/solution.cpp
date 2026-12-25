@@ -6,16 +6,20 @@ void generateObjects(InstanceArray& array) {
     std::default_random_engine generator(0);
     std::uniform_int_distribution<std::uint32_t> distribution(0, 2);
 
+    InstanceArray a, b, c;
     for (std::size_t i = 0; i < N; i++) {
         int value = distribution(generator);
         if (value == 0) {
-            array.push_back(std::make_unique<ClassA>());
+            a.push_back(std::make_unique<ClassA>());
         } else if (value == 1) {
-            array.push_back(std::make_unique<ClassB>());
+            b.push_back(std::make_unique<ClassB>());
         } else {
-            array.push_back(std::make_unique<ClassC>());
+            c.push_back(std::make_unique<ClassC>());
         }
     }
+    std::move(a.begin(), a.end(), std::back_inserter(array));
+    std::move(b.begin(), b.end(), std::back_inserter(array));
+    std::move(c.begin(), c.end(), std::back_inserter(array));
 }
 
 // Invoke the `handle` method on all instances in `output`
