@@ -6,15 +6,17 @@ constexpr int minRandom = 0;
 constexpr int maxRandom = 100;
 
 // FIXME: this data structure can be reduced in size
+#pragma pack(push, 1)
 struct S {
+  short i;
   short l;
   float d;
-  short i;
   short s;
   bool b;
 
   bool operator<(const S &s) const { return this->i < s.i; }
 };
+#pragma pack(pop)
 
 void init(std::vector<S> &arr);
 S create_entry(int first_value, int second_value);
