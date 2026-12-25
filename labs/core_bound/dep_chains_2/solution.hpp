@@ -25,7 +25,7 @@ struct XorShift32 {
 public:
   uint32_t gen() {
     val ^= (val << 13);
-    val ^= (val >> 17);
+    // val ^= (val >> 17);
     val ^= (val << 5);
     return val;
   }
@@ -63,31 +63,23 @@ void randomParticleMotion(std::vector<Particle> &particles, uint32_t seed) {
   
   auto sz = particles.size();
  
+  auto move = [](Particle& p, uint32_t angle) {
+    float angle_rad = angle * DEGREE_TO_RADIAN;
+    p.x += cosine(angle_rad) * p.velocity;
+    p.y += sine(angle_rad) * p.velocity;
+  };
+
   for (int i = 0; i < STEPS; i++) {
-    int ind = 0;
-    for (;ind < sz;ind += 4) {
-      uint32_t angle = rng.gen();
-      float angle_rad = angle * DEGREE_TO_RADIAN;
-      particles[ind].x += cosine(angle_rad) * particles[ind].velocity;
-      particles[ind].y += sine(angle_rad) * particles[ind].velocity;
-
-      if (ind+1 == sz) break;
-      uint32_t angle2 = rng2.gen();
-      float angle_rad2 = angle2 * DEGREE_TO_RADIAN;
-      particles[ind+1].x += cosine(angle_rad2) * particles[ind+1].velocity;
-      particles[ind+1].y += sine(angle_rad2) * particles[ind+1].velocity;
-
-      if (ind+2 == sz) break;
-      uint32_t angle3 = rng3.gen();
-      float angle_rad3 = angle3 * DEGREE_TO_RADIAN;
-      particles[ind+2].x += cosine(angle_rad3) * particles[ind+2].velocity;
-      particles[ind+2].y += sine(angle_rad3) * particles[ind+2].velocity;
-
-      if (ind+3 == sz) break;
-      uint32_t angle4 = rng4.gen();
-      float angle_rad4 = angle4 * DEGREE_TO_RADIAN;
-      particles[ind+3].x += cosine(angle_rad4) * particles[ind+3].velocity;
-      particles[ind+3].y += sine(angle_rad4) * particles[ind+3].velocity;
+    size_t ind = 0;
+    for (;ind+4 <= sz;ind += 4) {
+      move(particles[ind],   rng.gen());
+      move(particles[ind+1], rng2.gen());
+      move(particles[ind+2], rng3.gen());
+      move(particles[ind+3], rng4.gen());
+    }
+    while (ind < sz) {
+      move(particles[ind], rng.gen());
+      ind ++;
     }
   }
 }
