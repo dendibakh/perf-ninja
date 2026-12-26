@@ -13,8 +13,11 @@ int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
   int result = 0;
 
   for (int val : lookups) {
+    auto bucketPtr = hash_map->getBucketAddress(val);
+    __builtin_prefetch(bucketPtr);
+    int temp = getSumOfDigits(val);
     if (hash_map->find(val))
-      result += getSumOfDigits(val);
+      result += temp;
   }
 
   return result;

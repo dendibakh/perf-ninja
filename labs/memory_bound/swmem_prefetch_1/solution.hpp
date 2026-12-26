@@ -24,6 +24,10 @@ public:
         int bucket = val % N_Buckets;
         return m_vector[bucket] != UNUSED;
     }
+
+    void* getBucketAddress(int val) const {
+        return (void*)&m_vector[val % N_Buckets];
+    }
 };
 
 void init(hash_map_t* hash_map, std::vector<int>& lookups);
