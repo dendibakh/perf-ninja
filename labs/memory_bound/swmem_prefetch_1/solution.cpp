@@ -12,6 +12,7 @@ static int getSumOfDigits(int n) {
 int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
   int result = 0;
   constexpr int blockSize = 4;
+  constexpr int lookaheadMult = 5;
   auto step = [hash_map, &result](const int val){
     // auto bucketPtr = hash_map->getBucketAddress(val);
     int temp = getSumOfDigits(val);
@@ -19,11 +20,11 @@ int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
       result += temp;
   };
   for (int i = 0; i < lookups.size();i += blockSize) {
-    if (i < lookups.size() - 4) {
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+4]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+5]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+6]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+7]));
+    if (i <= lookups.size() - blockSize *  lookaheadMult) {
+      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-4]));
+      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-3]));
+      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-2]));
+      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-1]));
     }
 
     step(lookups[i]);
