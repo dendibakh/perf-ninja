@@ -11,27 +11,19 @@ static int getSumOfDigits(int n) {
 
 int solution(const hash_map_t *hash_map, const std::vector<int> &lookups) {
   int result = 0;
-  constexpr int blockSize = 4;
-  constexpr int lookaheadMult = 5;
   auto step = [hash_map, &result](const int val){
-    // auto bucketPtr = hash_map->getBucketAddress(val);
-    int temp = getSumOfDigits(val);
     if (hash_map->find(val))
-      result += temp;
+      result += getSumOfDigits(val);
   };
-  for (int i = 0; i < lookups.size();i += blockSize) {
-    if (i <= lookups.size() - blockSize *  lookaheadMult) {
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-4]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-3]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-2]));
-      __builtin_prefetch(hash_map->getBucketAddress(lookups[i+blockSize*lookaheadMult-1]));
-    }
+  constexpr std::size_t distance = 16;
+  const std::size_t n = lookups.size();
 
+  for (std::size_t i = 0; i < n; i++) {
+    if (i + distance < n)
+      __builtin_prefetch(hash_map->getBucketAddress(lookups[i + distance]));
     step(lookups[i]);
-    if (i+1 < lookups.size()) step(lookups[i+1]);
-    if (i+2 < lookups.size()) step(lookups[i+2]);
-    if (i+3 < lookups.size()) step(lookups[i+3]);
   }
+
 
   return result;
 }
