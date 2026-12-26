@@ -12,10 +12,9 @@
 
 std::array<uint32_t, 256> computeHistogram(const GrayscaleImage& image) {
   std::array<uint32_t, 256> hist;
-  std::array<uint32_t, 256> hist1;
-  std::array<uint32_t, 256> hist2;
-  std::array<uint32_t, 256> hist3;
-  std::array<uint32_t, 256> hist4;
+  constexpr int num = 12;
+  std::array<std::array<uint32_t, 256>, num> histograms;
+  for (auto& row: histograms) row.fill(0);
 
   auto step = [](const uint16_t ind, std::array<uint32_t, 256>& mem) {
     mem[ind] ++;
@@ -24,20 +23,16 @@ std::array<uint32_t, 256> computeHistogram(const GrayscaleImage& image) {
   const int sz = image.width * image.height;
 
   hist.fill(0);
-  hist1.fill(0);
-  hist2.fill(0);
-  hist3.fill(0);
-  hist4.fill(0);
-  for (int i = 0; i < sz; i += 4) {
-    step(image.data[i], hist1);
-    if (i+1 < sz)
-      step(image.data[i+1], hist2);
-    if (i+2 < sz) 
-      step(image.data[i+2], hist3);
-    if (i+3 < sz)
-      step(image.data[i+3], hist4);
+  for (int i = 0; i < sz; i += num) {
+    for (int z = 0;z < num;z ++) {
+      if (i + z == sz) break;
+      step(image.data[i+z], histograms[z]);
+    }
   }
-  for (int i = 0;i < 256;i ++) hist[i] = hist1[i] + hist2[i] + hist3[i] + hist4[i];
+  for (int z = 0;z < num;z ++) {
+    for (int i = 0;i < 256;i ++) 
+      hist[i] += histograms[z][i];
+  }
 
   return hist;
 }
