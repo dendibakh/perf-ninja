@@ -9,11 +9,27 @@
 // ******************************************
 // ONLY THE FOLLOWING FUNCTION IS BENCHMARKED
 // Compute the histogram of image pixels
+
 std::array<uint32_t, 256> computeHistogram(const GrayscaleImage& image) {
   std::array<uint32_t, 256> hist;
+  std::array<uint32_t, 256> hist1;
+  std::array<uint32_t, 256> hist2;
+  std::array<uint32_t, 256> hist3;
+  std::array<uint32_t, 256> hist4;
+
+  auto step = [](const uint16_t ind, std::array<uint32_t, 256>& mem) {
+    mem[ind] ++;
+  };
+
   hist.fill(0);
-  for (int i = 0; i < image.width * image.height; ++i)
-    hist[image.data[i]]++;
+  for (int i = 0; i < image.width * image.height; i += 4) {
+    step(image.data[i], hist1);
+    step(image.data[i], hist2);
+    step(image.data[i], hist3);
+    step(image.data[i], hist4);
+  }
+  for (int i = 0;i < 256;i ++) hist[i] = hist1[i] + hist2[i] + hist3[i] + hist4[i];
+
   return hist;
 }
 // ******************************************
