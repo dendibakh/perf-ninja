@@ -21,12 +21,21 @@ std::array<uint32_t, 256> computeHistogram(const GrayscaleImage& image) {
     mem[ind] ++;
   };
 
+  const int sz = image.width * image.height;
+
   hist.fill(0);
-  for (int i = 0; i < image.width * image.height; i += 4) {
+  hist1.fill(0);
+  hist2.fill(0);
+  hist3.fill(0);
+  hist4.fill(0);
+  for (int i = 0; i < sz; i += 4) {
     step(image.data[i], hist1);
-    step(image.data[i], hist2);
-    step(image.data[i], hist3);
-    step(image.data[i], hist4);
+    if (i+1 < sz)
+      step(image.data[i+1], hist2);
+    if (i+2 < sz) 
+      step(image.data[i+2], hist3);
+    if (i+3 < sz)
+      step(image.data[i+3], hist4);
   }
   for (int i = 0;i < 256;i ++) hist[i] = hist1[i] + hist2[i] + hist3[i] + hist4[i];
 
