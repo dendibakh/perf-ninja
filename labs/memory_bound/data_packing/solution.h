@@ -8,9 +8,9 @@ constexpr int maxRandom = 100;
 // FIXME: this data structure can be reduced in size
 struct S {
   double d;
-  long long l;
-  int i;
-  short s;
+  long long l:16;
+  int i:8;
+  short s:8;
   bool b;
 
   bool operator<(const S &s) const { return this->i < s.i; }
