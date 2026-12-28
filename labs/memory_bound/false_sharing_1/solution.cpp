@@ -9,7 +9,17 @@ std::size_t solution(const std::vector<uint32_t> &data, int thread_count) {
   // Using std::atomic counters to disallow compiler to promote `target`
   // memory location into a register. This way we ensure that the store
   // to `target` stays inside the loop.
-  struct alignas(std::hardware_destructive_interference_size) Accumulator {
+
+#if defined(__cpp_lib_hardware_interference_size)
+  constexpr std::size_t CACHE_LINE_SIZE =
+      std::hardware_destructive_interference_size;
+#elif defined(__APPLE__) && defined(__aarch64__)
+  constexpr std::size_t CACHE_LINE_SIZE = 128;
+#else
+  constexpr std::size_t CACHE_LINE_SIZE = 64;
+#endif
+
+  struct alignas(CACHE_LINE_SIZE) Accumulator {
     std::atomic<uint32_t> value = 0;
   };
   std::vector<Accumulator> accumulators(thread_count);
