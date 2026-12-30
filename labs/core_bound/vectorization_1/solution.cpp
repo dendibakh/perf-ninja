@@ -1,88 +1,142 @@
 #include "solution.hpp"
 #include <algorithm>
 #include <cassert>
-#include <type_traits>
 
-// The alignment algorithm which computes the alignment of the given sequence
-// pairs.
-result_t compute_alignment(std::vector<sequence_t> const &sequences1,
-                           std::vector<sequence_t> const &sequences2) {
-  result_t result{};
+result_t compute_alignment(
+    const std::vector<sequence_t>& sequences1,
+    const std::vector<sequence_t>& sequences2) {
 
-  for (size_t sequence_idx = 0; sequence_idx < sequences1.size();
-       ++sequence_idx) {
     using score_t = int16_t;
-    using column_t = std::array<score_t, sequence_size_v + 1>;
 
-    sequence_t const &sequence1 = sequences1[sequence_idx];
-    sequence_t const &sequence2 = sequences2[sequence_idx];
+    constexpr size_t N = sequence_size_v;
+    constexpr size_t K = sequence_count_v;
 
-    /*
-     * Initialise score values.
-     */
-    score_t gap_open{-11};
-    score_t gap_extension{-1};
-    score_t match{6};
-    score_t mismatch{-4};
+    constexpr score_t gap_open = -11;
+    constexpr score_t gap_extension = -1;
+    constexpr score_t match = 6;
+    constexpr score_t mismatch = -4;
 
-    /*
-     * Setup the matrix.
-     * Note we can compute the entire matrix with just one column in memory,
-     * since we are only interested in the last value of the last column in the
-     * score matrix.
-     */
+    assert(sequences1.size() == sequences2.size());
+    assert(sequences1.size() <= K);
+
+    const size_t count = sequences1.size();
+
+    result_t result{};
+
+    // CHANGE 1: Transpose input sequences.
+    // Store independent sequence values contiguously.
+
+    std::array<std::array<score_t, K>, N> seq1{};
+    std::array<std::array<score_t, K>, N> seq2{};
+
+    for (size_t s = 0; s < count; ++s) {
+        for (size_t i = 0; i < N; ++i) {
+            seq1[i][s] = sequences1[s][i];
+            seq2[i][s] = sequences2[s][i];
+        }
+    }
+
+    // CHANGE 2: Maintain independent state
+    // for every sequence pair.
+
+    using lane_t = std::array<score_t, K>;
+    using column_t = std::array<lane_t, N + 1>;
+
     column_t score_column{};
     column_t horizontal_gap_column{};
-    score_t last_vertical_gap{};
 
-    /*
-     * Initialise the first column of the matrix.
-     */
-    horizontal_gap_column[0] = gap_open;
-    last_vertical_gap = gap_open;
+    lane_t last_vertical_gap{};
+    lane_t last_diagonal_score{};
 
-    for (size_t i = 1; i < score_column.size(); ++i) {
-      score_column[i] = last_vertical_gap;
-      horizontal_gap_column[i] = last_vertical_gap + gap_open;
-      last_vertical_gap += gap_extension;
+    // Initialize first column.
+
+    for (size_t s = 0; s < K; ++s) {
+        horizontal_gap_column[0][s] = gap_open;
+        last_vertical_gap[s] = gap_open;
     }
 
-    /*
-     * Compute the main recursion to fill the matrix.
-     */
-    for (unsigned col = 1; col <= sequence2.size(); ++col) {
-      score_t last_diagonal_score =
-          score_column[0]; // Cache last diagonal score to compute this cell.
-      score_column[0] = horizontal_gap_column[0];
-      last_vertical_gap = horizontal_gap_column[0] + gap_open;
-      horizontal_gap_column[0] += gap_extension;
+    for (size_t row = 1; row <= N; ++row) {
+        for (size_t s = 0; s < K; ++s) {
+            score_column[row][s] =
+                last_vertical_gap[s];
 
-      for (unsigned row = 1; row <= sequence1.size(); ++row) {
-        // Compute next score from diagonal direction with match/mismatch.
-        score_t best_cell_score =
-            last_diagonal_score +
-            (sequence1[row - 1] == sequence2[col - 1] ? match : mismatch);
-        // Determine best score from diagonal, vertical, or horizontal
-        // direction.
-        best_cell_score = std::max(best_cell_score, last_vertical_gap);
-        best_cell_score = std::max(best_cell_score, horizontal_gap_column[row]);
-        // Cache next diagonal value and store optimum in score_column.
-        last_diagonal_score = score_column[row];
-        score_column[row] = best_cell_score;
-        // Compute the next values for vertical and horizontal gap.
-        best_cell_score += gap_open;
-        last_vertical_gap += gap_extension;
-        horizontal_gap_column[row] += gap_extension;
-        // Store optimum between gap open and gap extension.
-        last_vertical_gap = std::max(last_vertical_gap, best_cell_score);
-        horizontal_gap_column[row] =
-            std::max(horizontal_gap_column[row], best_cell_score);
-      }
+            horizontal_gap_column[row][s] =
+                last_vertical_gap[s] + gap_open;
+
+            last_vertical_gap[s] += gap_extension;
+        }
     }
 
-    // Report the best score.
-    result[sequence_idx] = score_column.back();
-  }
+    // CHANGE 3: Reorder the main loops.
 
-  return result;
+    for (size_t col = 1; col <= N; ++col) {
+
+        for (size_t s = 0; s < K; ++s) {
+            last_diagonal_score[s] =
+                score_column[0][s];
+
+            score_column[0][s] =
+                horizontal_gap_column[0][s];
+
+            last_vertical_gap[s] =
+                horizontal_gap_column[0][s] + gap_open;
+
+            horizontal_gap_column[0][s] +=
+                gap_extension;
+        }
+
+        for (size_t row = 1; row <= N; ++row) {
+
+            // Independent iterations:
+            // This is the vectorization candidate.
+
+            for (size_t s = 0; s < K; ++s) {
+
+                score_t best_cell_score =
+                    last_diagonal_score[s] +
+                    (seq1[row - 1][s] ==
+                     seq2[col - 1][s]
+                         ? match : mismatch);
+
+                best_cell_score = std::max(
+                    best_cell_score,
+                    last_vertical_gap[s]);
+
+                best_cell_score = std::max(
+                    best_cell_score,
+                    horizontal_gap_column[row][s]);
+
+                last_diagonal_score[s] =
+                    score_column[row][s];
+
+                score_column[row][s] =
+                    best_cell_score;
+
+                best_cell_score += gap_open;
+
+                last_vertical_gap[s] +=
+                    gap_extension;
+
+                horizontal_gap_column[row][s] +=
+                    gap_extension;
+
+                last_vertical_gap[s] = std::max(
+                    last_vertical_gap[s],
+                    best_cell_score);
+
+                horizontal_gap_column[row][s] =
+                    std::max(
+                        horizontal_gap_column[row][s],
+                        best_cell_score);
+            }
+        }
+    }
+
+    // Collect final alignment scores.
+
+    for (size_t s = 0; s < count; ++s) {
+        result[s] = score_column[N][s];
+    }
+
+    return result;
 }
