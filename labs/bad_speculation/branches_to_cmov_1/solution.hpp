@@ -1,5 +1,6 @@
 #include <vector>
 #include <iostream>
+#include <map>
 
 constexpr int NumberOfGrids = 16;
 constexpr int GridXDimension = 1024;
@@ -50,10 +51,10 @@ public:
                 // finding the number of neighbours that are alive                  
                 for(int p = -1; p <= 1; p++) {              // row-offet (-1,0,1)
                     for(int q = -1; q <= 1; q++) {          // col-offset (-1,0,1)
-                        if((i + p < 0) ||                   // if row offset less than UPPER boundary
+                        bool b=(i + p < 0) ||                   // if row offset less than UPPER boundary
                            (i + p > M - 1) ||               // if row offset more than LOWER boundary
                            (j + q < 0) ||                   // if column offset less than LEFT boundary
-                           (j + q > N - 1))                 // if column offset more than RIGHT boundary
+                           (j + q > N - 1);                 // if column offset more than RIGHT boundary
                             continue;
                         aliveNeighbours += current[i + p][j + q];
                     }
@@ -62,25 +63,33 @@ public:
                 // its neighbours as it was counted before
                 aliveNeighbours -= current[i][j];
 
+                future[i][j]=(aliveNeighbours==3)||(aliveNeighbours==2&&current[i][j]);
+                // std::map<int, int> m;
+                // m[0]=0;
+                // m[1]=0;
+                // m[2]=current[i][j];
+                // m[3]=1;
+                // future[i][j]=m[aliveNeighbours];
+
                 // Implementing the Rules of Life:
-                switch(aliveNeighbours) {
-                    // 1. Cell is lonely and dies
-                    case 0:
-                    case 1:
-                        future[i][j] = 0;
-                        break;                   
-                    // 2. Remains the same
-                    case 2:
-                        future[i][j] = current[i][j];
-                        break;
-                    // 3. A new cell is born
-                    case 3:
-                        future[i][j] = 1;
-                        break;
-                    // 4. Cell dies due to over population
-                    default:
-                        future[i][j] = 0;
-                }
+                // switch(aliveNeighbours) {
+                //     // 1. Cell is lonely and dies
+                //     case 0:
+                //     case 1:
+                //         future[i][j] = 0;
+                //         break;
+                //     // 2. Remains the same
+                //     case 2:
+                //         future[i][j] = current[i][j];
+                //         break;
+                //     // 3. A new cell is born
+                //     case 3:
+                //         future[i][j] = 1;
+                //         break;
+                //     // 4. Cell dies due to over population
+                //     default:
+                //         future[i][j] = 0;
+                // }
             }
         }
         std::swap(current, future);
