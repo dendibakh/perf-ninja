@@ -63,7 +63,17 @@ public:
                 // its neighbours as it was counted before
                 aliveNeighbours -= current[i][j];
 
-                future[i][j]=(aliveNeighbours==3)||(aliveNeighbours==2&&current[i][j]);
+                // Implementing the Rules of Life:
+                // Implementing the Rules of Life:
+                // int cell_value = 0;
+                // if (__builtin_unpredictable(aliveNeighbours == 2)) {
+                //     cell_value = current[i][j];
+                // } else if (__builtin_unpredictable(aliveNeighbours == 3)) {
+                //     cell_value = 1;
+                // }
+                // future[i][j] = cell_value;
+
+                future[i][j]=(aliveNeighbours==2&&current[i][j])|(aliveNeighbours==3);
                 // std::map<int, int> m;
                 // m[0]=0;
                 // m[1]=0;
