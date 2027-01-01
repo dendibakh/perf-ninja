@@ -73,7 +73,7 @@ public:
                 // }
                 // future[i][j] = cell_value;
 
-                future[i][j]=(aliveNeighbours==2&&current[i][j])|(aliveNeighbours==3);
+                future[i][j] = (aliveNeighbours | current[i][j]) == 3;
                 // std::map<int, int> m;
                 // m[0]=0;
                 // m[1]=0;
